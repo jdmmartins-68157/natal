@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Uma flor de gelo para ti</title>
+<meta name="claude:search" content="Uma animação de Natal: um cristal cai num lago gelado e abre numa flor de gelo, com neve, aurora boreal, uma cabana e uma mensagem de Feliz Natal. Toca-se no ecrã para ver de novo.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;color-scheme:dark;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0}
+body{background:#07132b;color:#e8f5ff;font-family:"Cormorant Garamond",Georgia,serif;overflow:hidden;text-align:center}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:pointer}
+main{position:relative;pointer-events:none;padding:7vh 24px 0;opacity:0;transition:opacity 2s;text-shadow:0 2px 14px #07132b}
+main.on{opacity:1}
+h1{font-size:clamp(2.6rem,10vw,4.6rem);margin:0;font-weight:600;line-height:1}
+p{font-size:clamp(1.15rem,4.6vw,1.5rem);font-style:italic;max-width:26ch;margin:14px auto 0;line-height:1.4}
+footer{position:fixed;left:0;right:0;bottom:0;padding:0 12px calc(8px + env(safe-area-inset-bottom,0px));font-size:.85rem;opacity:.65;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Uma flor de gelo abre num lago gelado. Toca para ver de novo." tabindex="0"></canvas>
+<main id="msg" aria-live="polite">
+<h1>Feliz Natal, meu amor</h1>
+<p>Mesmo na noite mais fria, contigo há sempre alguma coisa a florir.</p>
+</main>
+<footer>Toca para ver de novo. Inspirado em “ice-flower”, de Koinox.</footer>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d'),msg=document.getElementById('msg');
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W,H,t0=performance.now();
+function size(){const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',size);size();
+const R=(a,b)=>a+Math.random()*(b-a),ease=x=>x<=0?0:x>=1?1:1-Math.pow(1-x,3);
+const snow=Array.from({length:150},()=>({x:Math.random(),y:Math.random(),r:R(.6,2.4),v:R(.015,.05),p:R(0,7)}));
+const stars=Array.from({length:70},()=>({x:Math.random(),y:R(0,.5),p:R(0,7)}));
+const field=Array.from({length:34},(_,i)=>({a:i*2.4,d:.3+.7*((i*.618)%1),s:R(.1,.2)})).sort((a,b)=>Math.sin(a.a)*a.d-Math.sin(b.a)*b.d);
+function poly(pts,fill){g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.fillStyle=fill;g.fill()}
+function flower(x,y,r,o,t){
+  if(o<=0)return;
+  g.save();g.translate(x,y);g.scale(1,.55);
+  g.shadowColor='#8fd8ff';g.shadowBlur=r*.12;
+  [[9,1,0],[8,.7,.35],[6,.42,.1]].forEach(([n,len,off],k)=>{
+    for(let i=0;i<n;i++){
+      g.save();g.rotate(i/n*6.283+off+(1-o)*1.6+Math.sin(t*.5)*.03);
+      const L=r*len*o,w=L*.24*(.4+.6*o),gr=g.createLinearGradient(0,0,L,0);
+      gr.addColorStop(0,'rgba(70,140,230,.75)');gr.addColorStop(1,'rgba(235,250,255,.85)');
+      g.beginPath();g.moveTo(0,0);g.quadraticCurveTo(L*.45,-w,L,-k*2);g.quadraticCurveTo(L*.45,w,0,0);
+      g.fillStyle=gr;g.fill();
+      g.strokeStyle='rgba(255,255,255,.6)';g.lineWidth=.8;g.beginPath();g.moveTo(0,0);g.lineTo(L*.85,0);g.stroke();
+      g.restore();
+    }
+  });
+  g.fillStyle='#ffe2a8';g.shadowColor='#ffc36b';g.shadowBlur=r*.3;
+  g.beginPath();g.arc(0,0,r*.08*o,0,7);g.fill();g.restore();
+}
+function frame(now){
+  const t=still?20:(now-t0)/1000,hz=H*.56,cx=W/2,cy=H*.77,r=Math.min(W*.3,H*.16);
+  let gr=g.createLinearGradient(0,0,0,hz);gr.addColorStop(0,'#050c1f');gr.addColorStop(1,'#1d3a6b');
+  g.fillStyle=gr;g.fillRect(0,0,W,H);
+  stars.forEach(s=>{g.globalAlpha=.4+.4*Math.sin(t*1.5+s.p);g.fillStyle='#fff';g.fillRect(s.x*W,s.y*H,1.5,1.5)});
+  const au=ease((t-6)/3);
+  for(let x=0;x<W;x+=6){
+    const y=H*.34+Math.sin(x*.012+t*.5)*24+Math.sin(x*.031-t*.3)*12,a=g.createLinearGradient(0,y-90,0,y+50);
+    a.addColorStop(0,'rgba(150,100,255,0)');a.addColorStop(.7,'rgba(93,242,192,.28)');a.addColorStop(1,'rgba(93,242,192,0)');
+    g.globalAlpha=au*(.7+.3*Math.sin(x*.07+t));g.fillStyle=a;g.fillRect(x,y-90,6,140);
+  }
+  g.globalAlpha=1;
+  const m=[[0,hz]];for(let i=0;i<=8;i++)m.push([W*i/8,hz-H*(i%2?.11:.04)-(i%3)*8]);m.push([W,hz]);
+  poly(m,'#274674');
+  gr=g.createLinearGradient(0,hz,0,H);gr.addColorStop(0,'#6f9fd0');gr.addColorStop(1,'#10264d');
+  g.fillStyle=gr;g.fillRect(0,hz,W,H-hz);
+  // cabana e árvore de Natal
+  const hx=W*.8,u=Math.min(W,H)*.05,lit=ease((t-8.5)/1.5);
+  g.fillStyle='#14203a';g.fillRect(hx-u,hz-u,u*2,u*1.3);
+  poly([[hx-u*1.3,hz-u],[hx,hz-u*2.1],[hx+u*1.3,hz-u]],'#eef7ff');
+  g.fillStyle=`rgba(255,195,107,${.15+.85*lit})`;g.shadowColor='#ffc36b';g.shadowBlur=24*lit;
+  g.fillRect(hx-u*.4,hz-u*.6,u*.8,u*.6);g.shadowBlur=0;
+  const tx=W*.18;
+  [0,1,2].forEach(i=>poly([[tx-u*(1.5-i*.3),hz+u*.3-i*u*.8],[tx,hz-u*1.3-i*u*.8],[tx+u*(1.5-i*.3),hz+u*.3-i*u*.8]],'#0f3b39'));
+  for(let i=0;i<11;i++){
+    g.globalAlpha=lit*(.6+.4*Math.sin(t*3+i*2));g.fillStyle=['#ff5d73','#ffd36b','#7fe3ff'][i%3];
+    g.beginPath();g.arc(tx+Math.sin(i*2.3)*u*(1-i/14),hz-i*u*.23,2.6,0,7);g.fill();
+  }
+  g.globalAlpha=lit;g.fillStyle='#ffe9a8';g.font=u*1.1+'px serif';g.textAlign='center';g.fillText('★',tx,hz-u*2.7);
+  g.globalAlpha=1;
+  // anel no gelo
+  const q=(t-2)/4;
+  if(q>0&&q<1){g.strokeStyle=`rgba(255,255,255,${1-q})`;g.lineWidth=2;g.beginPath();g.ellipse(cx,cy,q*W*.8,q*H*.22,0,0,7);g.stroke()}
+  const bloomField=(front)=>field.forEach(f=>{
+    const dy=Math.sin(f.a)*f.d;if((dy>0)!==front)return;
+    flower(cx+Math.cos(f.a)*f.d*W*.55,cy+dy*H*.18,r*f.s*(1+dy*.4),ease((t-3-f.d*3)/2),t);
+  });
+  bloomField(false);
+  flower(cx,cy,r,ease((t-2)/3.5),t);
+  bloomField(true);
+  if(t<2){
+    const y=-30+(cy+30)*Math.pow(t/2,2),s=16;
+    g.shadowColor='#bfeaff';g.shadowBlur=30;
+    poly([[cx,y-s*1.8],[cx+s,y],[cx,y+s*1.8],[cx-s,y]],'#dff4ff');g.shadowBlur=0;
+  }
+  g.fillStyle='#fff';
+  snow.forEach(s=>{
+    g.globalAlpha=.8;g.beginPath();
+    g.arc(s.x*W+Math.sin(t+s.p)*9,((s.y+t*s.v)%1)*H,s.r,0,7);g.fill();
+  });
+  g.globalAlpha=1;
+  msg.classList.toggle('on',t>6.5);
+  if(!still)requestAnimationFrame(frame);
+}
+function replay(){t0=performance.now()}
+c.addEventListener('click',replay);
+c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' ')replay()});
+if(still){addEventListener('resize',()=>frame(0))}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
